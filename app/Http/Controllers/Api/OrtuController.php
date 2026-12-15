@@ -280,7 +280,10 @@ class OrtuController extends Controller
             ->first();
 
         $rows = (clone $q)
-            ->select('tipe', 'tenant_nama', 'jumlah', 'saldo_sesudah', 'keterangan', 'created_at')
+            // nonmakanan dibawa supaya frontend bisa membedakan "Jajan" (ada
+            // porsi makanan) dari "Belanja" (murni non-makanan) — lihat
+            // labelTx() di ortu.js.
+            ->select('tipe', 'tenant_nama', 'jumlah', 'saldo_sesudah', 'keterangan', 'nonmakanan', 'created_at')
             ->orderByDesc('created_at')->orderByDesc('id')
             ->limit($limit)->offset(($page - 1) * $limit)->get();
 

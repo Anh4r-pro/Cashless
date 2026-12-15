@@ -6234,6 +6234,19 @@ function riwayatQs(extra) {
   return p.toString();
 }
 
+/**
+ * Kolom Tipe dulu menampilkan t.tipe mentah ("koreksi", "beli", dst) apa
+ * adanya — jelas bagi yang menulis kodenya, tidak jelas bagi admin yang
+ * sekadar ingin tahu apa yang terjadi. Dua kasus yang istilah mentahnya
+ * sungguh menyesatkan diterjemahkan di sini; selain itu dibiarkan seperti
+ * semula (tidak menebak-nebak istilah untuk tipe yang tidak diminta).
+ */
+function labelTipeRiwayat(t) {
+  if (t.tipe === 'koreksi') return t.jumlah >= 0 ? 'Setor Tunai' : 'Tarik Tunai';
+  if (t.tipe === 'beli') return (t.nonmakanan > 0 && t.nonmakanan >= Math.abs(t.jumlah)) ? 'Belanja' : 'Jajan';
+  return t.tipe;
+}
+
 async function loadRiwayat() {
   const qs = riwayatQs({ page: riwayatPage, limit: 25 });
   const d = await api('/api/transaksi?' + qs);
@@ -6245,7 +6258,7 @@ async function loadRiwayat() {
     const cls = t.jumlah >= 0 ? 'plus' : 'minus';
     return `<tr>
       <td style="white-space:nowrap">${wkt}</td>
-      <td>${esc(t.siswa_nama)}</td><td>${esc(t.kelas)}</td><td>${esc(t.tipe)}</td>
+      <td>${esc(t.siswa_nama)}</td><td>${esc(t.kelas)}</td><td>${esc(labelTipeRiwayat(t))}</td>
       <td>${esc(t.tenant_nama || '-')}</td>
       <td class="num ${cls}">${t.jumlah >= 0 ? '+' : '−'}${rp(Math.abs(t.jumlah))}</td>
       <td class="num rp">${rp(t.saldo_sesudah)}</td>

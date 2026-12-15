@@ -40,6 +40,11 @@ const IKON = {
   donasi: '<path d="M12 20s-7.5-4.5-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.5-7.5 10-7.5 10z"/>',
   kirim: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
   admin: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  // Uang kertas — dipakai koreksi saldo tunai (setor/tarik), BUKAN uang lewat
+  // sistem (topup/beli/transfer). Satu bentuk untuk dua arah, sama seperti
+  // transfer_keluar/transfer_masuk di atas: arah dibedakan warna kelasnya
+  // (masuk/keluar), bukan bentuk ikonnya.
+  tunai: '<rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.3"/>',
   // Sama persis dengan app.js — lihat komentarnya di sana.
   // Tangan + koin Rp dari rujukan pemilik sistem, divektorkan apa adanya.
   // svg bersarang (viewBox & fill sendiri) menembus fill:none milik svg pembungkus
@@ -410,9 +415,26 @@ async function muatTransaksi() {
   $('#o-tx-ringkas').textContent =
     `${d.total.toLocaleString('id-ID')} transaksi · masuk ${rp(d.total_masuk)} · keluar ${rp(d.total_keluar)}`;
 
-  const LABEL = { beli: 'Jajan', topup: 'Isi saldo', koreksi: 'Penyesuaian', donasi: 'Donasi',
+  // koreksi & beli SENGAJA tidak di sini — labelnya tergantung arah/kategori,
+  // dihitung di labelTx() di bawah, bukan dipetakan tetap seperti yang lain.
+  const LABEL = { topup: 'Isi saldo', donasi: 'Donasi',
     transfer_keluar: 'Kirim ke teman', transfer_masuk: 'Terima dari teman', biaya_admin: 'Biaya admin',
     iuran_keluar: 'Bayar iuran', iuran_masuk: 'Terima iuran', tabungan: 'Tabungan' };
+  /**
+   * koreksi: dulu "Penyesuaian" — istilah akuntansi yang tidak jelas bagi
+   * wali/santri. Admin memotong/menambah saldo kartu TUNAI (serah terima uang
+   * fisik di luar sistem topup/beli biasa), jadi disebut apa adanya: Setor
+   * Tunai (saldo bertambah) atau Tarik Tunai (saldo berkurang) — istilah bank
+   * yang sudah dikenal luas.
+   *
+   * beli non-makanan MURNI (tidak campur makanan/kecuali dalam satu
+   * transaksi) disebut "Belanja", bukan "Jajan" — jajan konotasinya jelas
+   * makanan/minuman. Keranjang campuran tetap disebut Jajan, bukan ditebak
+   * mana yang dominan.
+   */
+  const labelTx = (t) => t.tipe === 'koreksi' ? (t.jumlah >= 0 ? 'Setor Tunai' : 'Tarik Tunai')
+    : t.tipe === 'beli' ? ((t.nonmakanan > 0 && t.nonmakanan >= Math.abs(t.jumlah)) ? 'Belanja' : 'Jajan')
+    : (LABEL[t.tipe] || t.tipe);
   // [kelas warna, ikon] per jenis. Warna sendiri tidak pernah jadi satu-satunya
   // penanda: tanda +/− dan labelnya tetap tertulis di sebelahnya.
   const RUPA = { beli: ['beli', 'beli'], donasi: ['donasi', 'donasi'], transfer_keluar: ['keluar', 'kirim'],
@@ -425,11 +447,15 @@ async function muatTransaksi() {
     tabungan: ['tabungan', 'tabungan'] };
   $('#o-tx').innerHTML = d.transaksi.map((t) => {
     const masuk = t.jumlah > 0;
-    const [kelas, bentuk] = RUPA[t.tipe] || (masuk ? ['masuk', 'masuk'] : ['keluar', 'keluar']);
+    // koreksi dikecualikan dari RUPA tetap: bentuknya SELALU 'tunai' (lihat
+    // IKON.tunai), bukan dua ikon berbeda untuk setor/tarik — persis pola
+    // transfer_keluar/masuk, warnanya saja yang beda ikut arah.
+    const [kelas, bentuk] = t.tipe === 'koreksi' ? [masuk ? 'masuk' : 'keluar', 'tunai']
+      : RUPA[t.tipe] || (masuk ? ['masuk', 'masuk'] : ['keluar', 'keluar']);
     return `<div class="o-tx">
       <div class="o-tx-ikon ${kelas}">${ikon(bentuk)}</div>
       <div class="o-tx-isi">
-        <b>${esc(LABEL[t.tipe] || t.tipe)}${t.tenant_nama ? ' · ' + esc(t.tenant_nama) : ''}</b>
+        <b>${esc(labelTx(t))}${t.tenant_nama ? ' · ' + esc(t.tenant_nama) : ''}</b>
         <span class="muted">${esc(waktuWib(t.created_at))}</span>
         ${t.keterangan ? `<span class="o-tx-ket">${esc(t.keterangan)}</span>` : ''}
       </div>
