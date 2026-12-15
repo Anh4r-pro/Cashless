@@ -20,7 +20,7 @@ class Pengaturan
     public const BATAS_GOLONGAN = [
         'max_saldo', 'max_topup_harian', 'max_beli_harian', 'max_belanja_harian',
         'max_per_transaksi', 'max_nonmakanan_harian', 'max_beli_nonmakanan_harian',
-        'max_nonmakanan_transaksi',
+        'max_nonmakanan_transaksi', 'max_nonmakanan_bulanan',
     ];
 
     private static ?array $cache = null;

@@ -43,6 +43,23 @@ class Rekap
         ];
     }
 
+    /**
+     * Belanja non-makanan santri BULAN KALENDER ini (reset tiap tanggal 1).
+     *
+     * Hanya kolom `nonmakanan`, bukan seluruh `belanjaHariIni()` — kolom itu
+     * sendiri sudah bersih dari porsi yang dikecualikan (lihat Keranjang::
+     * ringkas(): satu baris masuk ke `nonmakanan` ATAU `kecuali`, tidak pernah
+     * dua-duanya), jadi tidak perlu pengurangan tambahan seperti bucket
+     * makanan harian.
+     */
+    public static function nonMakananBulanIni(int $siswaId): int
+    {
+        return (int) Transaksi::where('tipe', 'beli')
+            ->where('siswa_id', $siswaId)
+            ->where('created_at', '>=', WaktuIso::awalBulanIni())
+            ->sum('nonmakanan');
+    }
+
     /** Total top up yang masuk ke satu kartu hari ini. */
     public static function topupHariIni(int $siswaId): int
     {
@@ -79,6 +96,12 @@ class Rekap
             'nonmakanan' => [
                 'rp' => max(0, $cfg['max_nonmakanan_harian'] - $h['nm']),
                 'kali' => max(0, $cfg['max_beli_nonmakanan_harian'] - $h['n_nm']),
+            ],
+            // Tidak punya pasangan 'kali' — batas bulanan cuma nominal,
+            // tidak ada batas jumlah transaksi per bulan (lihat
+            // periksaBatasBulanan di KasirController).
+            'nonmakanan_bulan' => [
+                'rp' => max(0, $cfg['max_nonmakanan_bulanan'] - self::nonMakananBulanIni($s->id)),
             ],
         ];
     }

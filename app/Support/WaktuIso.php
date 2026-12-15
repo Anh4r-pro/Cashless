@@ -69,4 +69,15 @@ trait WaktuIso
 
         return $d->format('Y-m-d\TH:i:s.v\Z');
     }
+
+    /** Awal bulan kalender ini menurut zona sekolah, dalam ISO UTC — untuk batas bulanan. */
+    public static function awalBulanIni(): string
+    {
+        $tz = new \DateTimeZone(config('app.timezone', 'Asia/Jakarta'));
+        $d = new \DateTime('first day of this month', $tz);
+        $d->setTime(0, 0, 0);
+        $d->setTimezone(new \DateTimeZone('UTC'));
+
+        return $d->format('Y-m-d\TH:i:s.v\Z');
+    }
 }

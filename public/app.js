@@ -982,7 +982,12 @@ function kasirJajanHtml(j) {
   const gaya = (x) => habis(x) ? ' class="habis"'
     : mepet(x) ? ' style="color:var(--warn); font-weight:600"' : '';
   const satu = (label, x) => `${label} <b${gaya(x)}>${rp(x.rp)}</b>`;
-  const teks = [satu('mkn', j.makanan), satu('non', j.nonmakanan)].join(' · ');
+  // nonmakanan_bulan tidak punya 'kali' (tidak ada batas jumlah transaksi
+  // per bulan) — gayanya dihitung sendiri dari rp saja, bukan lewat gaya().
+  const gayaRp = (sisaRp) => sisaRp <= 0 ? ' class="habis"'
+    : sisaRp <= JAJAN_MEPET_RP ? ' style="color:var(--warn); font-weight:600"' : '';
+  const teks = [satu('mkn', j.makanan), satu('non', j.nonmakanan),
+    `non/bln <b${gayaRp(j.nonmakanan_bulan.rp)}>${rp(j.nonmakanan_bulan.rp)}</b>`].join(' · ');
 
   // Blok selebar kartu, BUKAN <br> di dalam kolom "Saldo": kolom itu sempit
   // (sepertiga kartu), sehingga "sisa jajan: mkn … · non …" membungkus jadi
@@ -1003,7 +1008,8 @@ function kasirJajanHtml(j) {
 function sisaJajanTeks(j) {
   if (!j) return '';
   const satu = (label, x) => `${label} ${rp(x.rp)}`;
-  return ` Sisa jajan hari ini: ${satu('makanan', j.makanan)} · ${satu('non-makanan', j.nonmakanan)}.`;
+  return ` Sisa jajan hari ini: ${satu('makanan', j.makanan)} · ${satu('non-makanan', j.nonmakanan)}` +
+    ` (bulan ini ${rp(j.nonmakanan_bulan.rp)}).`;
 }
 
 function renderKasirSiswa(pesan) {
@@ -9705,6 +9711,7 @@ const BATAS_LABEL = {
   max_nonmakanan_harian: 'Max non-makanan / hari',
   max_beli_nonmakanan_harian: 'Max transaksi non-makanan / hari',
   max_nonmakanan_transaksi: 'Max non-makanan / transaksi',
+  max_nonmakanan_bulanan: 'Max non-makanan / bulan',
 };
 // Dua batas ini berupa jumlah kejadian, bukan rupiah — kotaknya tidak bertitik ribuan.
 const BATAS_KALI = new Set(['max_beli_harian', 'max_beli_nonmakanan_harian']);

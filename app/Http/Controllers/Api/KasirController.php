@@ -134,6 +134,7 @@ class KasirController extends Controller
         }
 
         $this->periksaBatasHarian($siswaId, $makanan, $nonmakanan, $cfg);
+        $this->periksaBatasBulanan($siswaId, $nonmakanan, $cfg);
 
         $kunci = TapToken::pakai($r->input('tap_token'), $siswaId);   // kunci token dulu
         try {
@@ -266,6 +267,26 @@ class KasirController extends Controller
                     'Melebihi batas belanja non-makanan harian (sudah ' . Rupiah::f($h['nm']) .
                     ' hari ini, batas ' . Rupiah::f($cfg['max_nonmakanan_harian']) . ')');
             }
+        }
+    }
+
+    /**
+     * Pelengkap periksaBatasHarian(): batas harian saja tidak mencegah
+     * non-makanan terkumpul sedikit demi sedikit — di bawah batas harian
+     * tiap kalinya — sampai totalnya sebulan jadi besar. Reset tiap tanggal 1
+     * (bulan kalender), bukan 30 hari bergulir, supaya selaras dengan laporan
+     * bulanan lain yang sudah ada.
+     */
+    private function periksaBatasBulanan(int $siswaId, int $nonmakanan, array $cfg): void
+    {
+        if ($nonmakanan <= 0) {
+            return;
+        }
+        $terpakai = Rekap::nonMakananBulanIni($siswaId);
+        if ($terpakai + $nonmakanan > $cfg['max_nonmakanan_bulanan']) {
+            throw new ApiError(429,
+                'Melebihi batas belanja non-makanan bulan ini (sudah ' . Rupiah::f($terpakai) .
+                ' bulan ini, batas ' . Rupiah::f($cfg['max_nonmakanan_bulanan']) . ')');
         }
     }
 

@@ -65,6 +65,10 @@ class PengaturanController extends Controller
         'max_nonmakanan_harian' => ['label' => 'Max belanja non-makanan / hari', 'unit' => 'rp'],
         'max_beli_nonmakanan_harian' => ['label' => 'Max transaksi non-makanan / hari', 'unit' => 'kali'],
         'max_nonmakanan_transaksi' => ['label' => 'Max non-makanan per transaksi', 'unit' => 'rp'],
+        // Pelengkap batas harian: mencegah non-makanan terkumpul sedikit demi
+        // sedikit sampai total sebulan jadi besar, meski tiap harinya di
+        // bawah batas harian. Reset tiap tanggal 1 (bulan kalender).
+        'max_nonmakanan_bulanan' => ['label' => 'Max belanja non-makanan / bulan', 'unit' => 'rp'],
     ];
 
     /**

@@ -37,6 +37,7 @@ class Golongan extends Model
         'max_nonmakanan_harian',
         'max_beli_nonmakanan_harian',
         'max_nonmakanan_transaksi',
+        'max_nonmakanan_bulanan',
         'created_at',
     ];
 
